@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2D9B63" />
+  <title>FloodRelief Live — Emergency Rescue &amp; Aid</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <a href="#section-sos" class="skip-link">Skip to Emergency SOS</a>
+
+  <!-- Sticky White Top Header: Brand Icon + Title (Left) & 5-Language Switcher ONLY (Right) -->
+  <div id="app-header"></div>
+
+  <main id="main-content" class="main-container">
+    <!-- ===================================================================
+         SECTION 1 (TOP): Victim One-Click SOS Card (No Login Required)
+         =================================================================== -->
+    <section id="section-sos" class="page-section" aria-labelledby="hero-heading">
+      <div class="hero-banner-card">
+        <h1 id="hero-heading" class="hero-heading" data-i18n="heroTitle">
+          FLOOD RELIEF — SEND LOCATION TO NEAREST HELP
+        </h1>
+        <p class="hero-subtitle" data-i18n="heroSubtitle">
+          Instant GPS distress reporting &amp; rapid relief dispatch
+        </p>
+      </div>
+
+      <div class="grid-2" style="align-items: start;">
+        <!-- Left Card: Instant SOS Form -->
+        <article class="card" aria-labelledby="sos-title">
+          <div class="card-header">
+            <div>
+              <h2 id="sos-title" class="section-title" data-i18n="sosTitle">Instant SOS Form</h2>
+              <p class="section-subtitle" data-i18n="sosDesc">
+                No login required. Your GPS location is captured automatically. Select needs and dispatch SOS immediately.
+              </p>
+            </div>
+            <span class="badge badge-urgent" aria-live="polite">
+              <span data-i18n="autoSeverityLabel">Auto-Priority:</span>
+              <strong id="auto-severity-badge" style="margin-left:0.25rem;" data-i18n="severityUrgent">Urgent</strong>
+            </span>
+          </div>
+
+          <form id="sos-form" novalidate>
+            <!-- Auto-GPS Capture & Refresh -->
+            <div class="gps-box mb-2">
+              <div class="gps-row">
+                <div>
+                  <div class="form-label" data-i18n="gpsHeading">Live GPS Location</div>
+                  <div id="gps-status-text" style="font-size:0.84rem; font-weight:700;" data-i18n="gpsDetecting">
+                    Detecting GPS location...
+                  </div>
+                </div>
+                <button type="button" id="btn-refresh-gps" class="btn btn-mint btn-sm">
+                  &#x1F4CD; <span data-i18n="btnRefreshGps">Refresh GPS</span>
+                </button>
+              </div>
+              <div class="gps-row">
+                <span id="gps-coords-display" class="gps-coords-pill">12.97160, 77.59460</span>
+              </div>
+              <div class="grid-2" style="gap:0.65rem;">
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label" for="sos-lat" data-i18n="latitudeLabel">Latitude</label>
+                  <input id="sos-lat" type="number" step="any" class="form-control" required />
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label" for="sos-lng" data-i18n="longitudeLabel">Longitude</label>
+                  <input id="sos-lng" type="number" step="any" class="form-control" required />
+                </div>
+              </div>
+            </div>
+
+            <!-- People Stranded Counter -->
+            <div class="form-group">
+              <label class="form-label" for="sos-people" data-i18n="peopleCountLabel">People Stranded</label>
+              <div class="stepper-wrap">
+                <button type="button" id="people-dec" class="stepper-btn" aria-label="Decrease people count">-</button>
+                <input id="sos-people" type="number" min="1" max="500" value="1" class="form-control stepper-input" required />
+                <button type="button" id="people-inc" class="stepper-btn" aria-label="Increase people count">+</button>
+              </div>
+            </div>
+
+            <!-- Quick Need Selection Pills -->
+            <div class="form-group">
+              <span class="form-label" data-i18n="needsHeading">Quick Need Selection</span>
+              <div class="needs-grid" role="group" aria-label="Immediate Flood Needs">
+                <label class="need-card" data-tier="critical">
+                  <input type="checkbox" name="sos-need" value="Boat Rescue" />
+                  <span class="need-icon" aria-hidden="true">&#x1F6A4;</span>
+                  <span class="need-title" data-i18n="needBoat">Boat Rescue</span>
+                  <span class="need-priority-hint" data-i18n="priorityCriticalHint">Priority: Critical</span>
+                </label>
+
+                <label class="need-card" data-tier="critical">
+                  <input type="checkbox" name="sos-need" value="Medicine" />
+                  <span class="need-icon" aria-hidden="true">&#x1F48A;</span>
+                  <span class="need-title" data-i18n="needMedicine">Medicine</span>
+                  <span class="need-priority-hint" data-i18n="priorityCriticalHint">Priority: Critical</span>
+                </label>
+
+                <label class="need-card" data-tier="urgent">
+                  <input type="checkbox" name="sos-need" value="Food" />
+                  <span class="need-icon" aria-hidden="true">&#x1F372;</span>
+                  <span class="need-title" data-i18n="needFood">Food</span>
+                  <span class="need-priority-hint" data-i18n="priorityUrgentHint">Priority: Urgent</span>
+                </label>
+
+                <label class="need-card" data-tier="urgent">
+                  <input type="checkbox" name="sos-need" value="Water" />
+                  <span class="need-icon" aria-hidden="true">&#x1F4A7;</span>
+                  <span class="need-title" data-i18n="needWater">Water</span>
+                  <span class="need-priority-hint" data-i18n="priorityUrgentHint">Priority: Urgent</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Custom Message Box -->
+            <div class="form-group">
+              <label class="form-label" for="sos-message" data-i18n="customMessageLabel">
+                Landmarks, Floor Level, or Urgent Medical Notes
+              </label>
+              <textarea
+                id="sos-message"
+                class="form-textarea"
+                data-i18n-placeholder="customMessagePlaceholder"
+                placeholder="Example: Near Central Market Bridge, 2nd floor terrace, 1 elderly diabetic patient..."
+              ></textarea>
+            </div>
+
+            <button type="submit" id="btn-send-sos" class="btn-sos" data-i18n="btnSendSos">
+              SEND SOS NOW
+            </button>
+          </form>
+
+          <!-- Immediate Confirmation -->
+          <div id="sos-confirmation" class="hidden" aria-live="assertive">
+            <div class="alert-box alert-success">
+              <h3 style="margin:0 0 0.4rem;" data-i18n="sosSentTitle">SOS Signal Broadcasted Successfully!</h3>
+              <p style="margin:0 0 0.75rem;" data-i18n="sosSentBody">
+                Rescue teams have received your location. Stay on higher ground and keep your phone reachable.
+              </p>
+              <div style="font-size:0.9rem; margin-bottom:0.55rem;">
+                <strong data-i18n="sosRequestIdLabel">SOS Reference ID</strong>:
+                <code id="confirmed-sos-id" style="font-weight:800; color:var(--brand-green-dark);"></code>
+              </div>
+              <div id="confirmed-sos-meta" style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center;"></div>
+            </div>
+
+            <h3 class="section-title" style="font-size:1.02rem; margin-bottom:0.6rem;" data-i18n="helplinesHeading">
+              Emergency Helplines &amp; Priority Guide
+            </h3>
+            <div id="confirm-helplines-grid" class="helpline-grid"></div>
+
+            <div class="mt-2">
+              <button type="button" id="btn-send-another" class="btn btn-outline" data-i18n="btnSendAnother">
+                Send Another SOS Update
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Right Card: Emergency Helplines & Priority Guide -->
+        <aside class="card" aria-labelledby="helplines-aside-title">
+          <div class="card-header">
+            <h2 id="helplines-aside-title" class="section-title" data-i18n="helplinesHeading">
+              Emergency Helplines &amp; Priority Guide
+            </h2>
+          </div>
+
+          <div id="quick-helplines-grid" class="helpline-grid"></div>
+
+          <div class="priority-guide-box">
+            <strong style="display:block; margin-bottom:0.55rem; color:var(--text-primary);" data-i18n="priorityGuideTitle">
+              Automatic Priority Tagging
+            </strong>
+            <ul style="margin:0; padding-left:1.1rem; display:grid; gap:0.5rem; font-size:0.88rem; color:var(--text-secondary);">
+              <li>
+                <span class="badge badge-critical" data-i18n="severityCritical">Critical</span>
+                <span data-i18n="priorityGuideCritical">Critical (Red) — Automatically set when Boat Rescue or Medicine is selected</span>
+              </li>
+              <li>
+                <span class="badge badge-urgent" data-i18n="severityUrgent">Urgent</span>
+                <span data-i18n="priorityGuideUrgent">Urgent (Orange) — Automatically set when only Food or Water is selected</span>
+              </li>
+              <li>
+                <span class="badge badge-resolved" data-i18n="severityResolved">Resolved</span>
+                <span data-i18n="priorityGuideResolved">Resolved (Green) — Automatically applied once marked Rescued by authorities</span>
+              </li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         SECTION 2 (MIDDLE): Live Relief Dashboard & Interactive Map
+         =================================================================== -->
+    <section id="section-dashboard" class="page-section" aria-labelledby="dash-title">
+      <div id="realtime-alert-banner" class="realtime-alert-banner" role="alert" aria-live="assertive">
+        <div>
+          <strong style="font-size:1rem; display:block; color:var(--critical);" data-i18n="newSosAlertTitle">
+            NEW INCOMING SOS ALERT!
+          </strong>
+          <span id="realtime-alert-summary" style="font-size:0.9rem; color:var(--text-primary);"></span>
+        </div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button type="button" id="btn-alert-zoom" class="btn btn-primary btn-sm" data-i18n="btnZoomPin">View on Map</button>
+          <button type="button" id="btn-alert-dismiss" class="btn btn-outline btn-sm" data-i18n="btnDismiss">Dismiss</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 id="dash-title" class="section-title" data-i18n="dashTitle">
+              Live Relief Dashboard &amp; Interactive Map
+            </h2>
+            <p class="section-subtitle" data-i18n="dashDesc">
+              Real-time distress sync via Supabase Realtime with audio chime alerts and status coordination.
+            </p>
+          </div>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+            <button type="button" id="btn-toggle-sound" class="btn btn-mint btn-sm">
+              &#x1F514; <span data-i18n="soundOn">Sound Alert: ON</span>
+            </button>
+            <button type="button" id="btn-test-audio" class="btn btn-outline btn-sm" data-i18n="btnTestAudio">
+              Test Chime
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Strip -->
+        <div class="kpi-grid mb-2">
+          <div class="kpi-card">
+            <span class="kpi-label" data-i18n="kpiTotal">Total SOS</span>
+            <span id="kpi-total" class="kpi-value">0</span>
+          </div>
+          <div class="kpi-card" style="border-color:var(--critical-border); background:var(--critical-soft);">
+            <span class="kpi-label" style="color:var(--critical);" data-i18n="kpiCritical">Critical</span>
+            <span id="kpi-critical" class="kpi-value" style="color:var(--critical);">0</span>
+          </div>
+          <div class="kpi-card" style="border-color:var(--urgent-border); background:var(--urgent-soft);">
+            <span class="kpi-label" style="color:var(--urgent);" data-i18n="kpiUrgent">Urgent</span>
+            <span id="kpi-urgent" class="kpi-value" style="color:var(--urgent);">0</span>
+          </div>
+          <div class="kpi-card" style="border-color:var(--resolved-border); background:var(--resolved-soft);">
+            <span class="kpi-label" style="color:var(--resolved);" data-i18n="kpiRescued">Rescued</span>
+            <span id="kpi-rescued" class="kpi-value" style="color:var(--resolved);">0</span>
+          </div>
+          <div class="kpi-card" style="border-color:#C3E6D3; background:var(--bg-mint);">
+            <span class="kpi-label" style="color:var(--text-mint);" data-i18n="kpiPeople">People Stranded</span>
+            <span id="kpi-people" class="kpi-value" style="color:var(--brand-green-dark);">0</span>
+          </div>
+        </div>
+
+        <!-- Clean Underline Tab Navigation: Live SOS Feed / Active Rescue Map -->
+        <div class="underline-tabs" role="tablist" aria-label="Dashboard View Tabs">
+          <button
+            type="button"
+            id="dash-tab-btn-feed"
+            class="underline-tab-btn active"
+            role="tab"
+            aria-selected="true"
+            data-dash-tab="feed"
+            data-i18n="tabFeed"
+          >
+            Live SOS Feed
+          </button>
+          <button
+            type="button"
+            id="dash-tab-btn-map"
+            class="underline-tab-btn"
+            role="tab"
+            aria-selected="false"
+            data-dash-tab="map"
+            data-i18n="tabMap"
+          >
+            Active Rescue Map
+          </button>
+        </div>
+
+        <!-- SOS Filter Pills -->
+        <div class="filter-bar" role="group" aria-label="Filter SOS Requests">
+          <button type="button" class="filter-chip active" data-filter="all" data-i18n="filterAll">All</button>
+          <button type="button" class="filter-chip" data-filter="Critical" data-i18n="filterCritical">Critical</button>
+          <button type="button" class="filter-chip" data-filter="Urgent" data-i18n="filterUrgent">Urgent</button>
+          <button type="button" class="filter-chip" data-filter="Resolved" data-i18n="filterResolved">Resolved</button>
+          <button type="button" class="filter-chip" data-filter="Pending" data-i18n="filterPending">Pending</button>
+          <button type="button" class="filter-chip" data-filter="In Progress" data-i18n="filterInProgress">In Progress</button>
+          <button type="button" class="filter-chip" data-filter="Rescued" data-i18n="filterRescued">Rescued</button>
+        </div>
+
+        <!-- Tab Panel 1: Live SOS Feed -->
+        <div id="dash-panel-feed">
+          <div id="sos-requests-list" class="sos-list"></div>
+        </div>
+
+        <!-- Tab Panel 2: Active Rescue Map + Synchronized SOS Cards -->
+        <div id="dash-panel-map" class="hidden">
+          <div class="grid-2" style="align-items: start;">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.65rem;">
+                <h3 class="section-title" style="font-size:1.02rem;" data-i18n="mapHeading">
+                  Active Rescue Map (OpenStreetMap)
+                </h3>
+                <div style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+                  <span class="badge badge-critical" data-i18n="severityCritical">Critical</span>
+                  <span class="badge badge-urgent" data-i18n="severityUrgent">Urgent</span>
+                  <span class="badge badge-resolved" data-i18n="severityResolved">Resolved</span>
+                </div>
+              </div>
+              <div id="relief-map" class="map-container" aria-label="Active Rescue Map"></div>
+            </div>
+            <div>
+              <h3 class="section-title mb-1" style="font-size:1.02rem;" data-i18n="requestsHeading">
+                Incoming Distress Requests
+              </h3>
+              <div id="map-sos-sync-list" class="sos-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         SECTION 3 (BOTTOM): Donor Contribution Portal & Responder Registration
+         =================================================================== -->
+    <section id="section-portal" class="page-section" aria-labelledby="portal-section-heading">
+      <h2 id="portal-section-heading" class="section-title" style="font-size:1.3rem;" data-i18n="portalSectionTitle">
+        Donor Contribution Portal &amp; Responder Access
+      </h2>
+
+      <!-- Donor Contribution Form + Live Relief Supply Feed -->
+      <div class="grid-2" style="align-items: start;">
+        <article class="card" aria-labelledby="donate-title">
+          <div class="card-header">
+            <div>
+              <h3 id="donate-title" class="section-title" data-i18n="donateTitle">Donor Contribution Portal</h3>
+              <p class="section-subtitle" data-i18n="donateDesc">
+                Donate directly to stranded victims or pledge relief supplies to a verified NGO.
+              </p>
+            </div>
+          </div>
+
+          <form id="donation-form">
+            <div class="form-group">
+              <span class="form-label" data-i18n="donateTypeLabel">Contribution Type</span>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;">
+                <label class="need-card active" style="min-height:62px; flex-direction:row;">
+                  <input type="radio" name="donor-type" value="Direct to Families" checked style="position:static; opacity:1; width:auto; height:auto;" />
+                  <span style="font-weight:700; font-size:0.88rem;" data-i18n="donateDirect">Direct to Stranded Victims</span>
+                </label>
+                <label class="need-card" style="min-height:62px; flex-direction:row;">
+                  <input type="radio" name="donor-type" value="Pledge to Verified NGO" style="position:static; opacity:1; width:auto; height:auto;" />
+                  <span style="font-weight:700; font-size:0.88rem;" data-i18n="donateNgo">Pledge Supplies to NGO</span>
+                </label>
+              </div>
+            </div>
+
+            <div id="ngo-select-group" class="form-group hidden">
+              <label class="form-label" for="target-ngo" data-i18n="targetNgoLabel">Select Verified NGO</label>
+              <select id="target-ngo" class="form-select"></select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="donation-item-type" data-i18n="itemTypeLabel">Supply Category</label>
+              <select id="donation-item-type" class="form-select" required>
+                <option value="Food Packets" data-i18n="itemFood">Food Packets</option>
+                <option value="Drinking Water" data-i18n="itemWater">Drinking Water</option>
+                <option value="Clothes" data-i18n="itemClothes">Clothes</option>
+                <option value="Medicines" data-i18n="itemMedicine">Medicines</option>
+                <option value="Temporary Shelter Spaces" data-i18n="itemShelter">Temporary Shelter Spaces</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="donation-quantity" data-i18n="quantityLabel">Quantity / Capacity</label>
+              <input
+                id="donation-quantity"
+                type="text"
+                class="form-control"
+                data-i18n-placeholder="quantityPlaceholder"
+                placeholder="e.g., 50 packets, 100 litres, 8 shelter spaces"
+                required
+              />
+            </div>
+
+            <div class="grid-2" style="gap:0.75rem;">
+              <div class="form-group">
+                <label class="form-label" for="donation-donor-name" data-i18n="donorNameLabel">Name / Organization</label>
+                <input
+                  id="donation-donor-name"
+                  type="text"
+                  class="form-control"
+                  data-i18n-placeholder="donorNamePlaceholder"
+                  placeholder="Your full name or NGO name"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="donation-phone" data-i18n="donorPhoneLabel">Contact Phone Number</label>
+                <input
+                  id="donation-phone"
+                  type="tel"
+                  class="form-control"
+                  data-i18n-placeholder="donorPhonePlaceholder"
+                  placeholder="10-digit mobile number"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="donation-location" data-i18n="donorLocationLabel">
+                Pickup / Drop-off Location
+              </label>
+              <input
+                id="donation-location"
+                type="text"
+                class="form-control"
+                data-i18n-placeholder="donorLocationPlaceholder"
+                placeholder="Area, landmark, or ward number"
+                required
+              />
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%;" data-i18n="btnSubmitDonation">
+              Publish Relief Contribution
+            </button>
+          </form>
+        </article>
+
+        <!-- Live Relief Supply Feed -->
+        <article class="card" aria-labelledby="feed-title">
+          <div class="card-header">
+            <h3 id="feed-title" class="section-title" data-i18n="donationFeedHeading">
+              Live Relief Supply Feed
+            </h3>
+          </div>
+          <div id="donations-feed" class="sos-list"></div>
+        </article>
+      </div>
+
+      <!-- NGO & Volunteer Registration & Login -->
+      <article class="card" aria-labelledby="auth-title">
+        <div id="session-active-card" class="hidden">
+          <div class="card-header">
+            <h3 class="section-title" data-i18n="loggedInTitle">Active Responder Session</h3>
+            <button type="button" id="btn-sign-out" class="btn btn-danger btn-sm" data-i18n="btnSignOut">
+              Sign Out
+            </button>
+          </div>
+          <div id="session-details" class="alert-box alert-success" style="margin-bottom:0;"></div>
+        </div>
+
+        <div id="auth-panels-wrapper">
+          <div class="card-header">
+            <div>
+              <h3 id="auth-title" class="section-title" data-i18n="authTitle">
+                NGO &amp; Volunteer Registration &amp; Login
+              </h3>
+              <p class="section-subtitle" data-i18n="authDesc">
+                First-time Mobile OTP registration, returning password login, and 3-attempt Webcam Face Scan protection.
+              </p>
+            </div>
+          </div>
+
+          <div class="tabs-row" role="tablist">
+            <button type="button" class="tab-btn auth-tab-btn active" data-tab="login" data-i18n="tabLogin">
+              Returning Login
+            </button>
+            <button type="button" class="tab-btn auth-tab-btn" data-tab="register" data-i18n="tabRegister">
+              First-Time Registration
+            </button>
+            <button type="button" class="tab-btn auth-tab-btn" data-tab="forgot" data-i18n="tabForgot">
+              Forgot Password
+            </button>
+          </div>
+
+          <!-- Returning Login -->
+          <div id="panel-login">
+            <form id="login-form">
+              <div class="grid-2" style="gap:0.75rem;">
+                <div class="form-group">
+                  <label class="form-label" for="login-mobile" data-i18n="mobileLabel">Mobile Number</label>
+                  <input
+                    id="login-mobile"
+                    type="tel"
+                    class="form-control"
+                    data-i18n-placeholder="mobilePlaceholder"
+                    placeholder="Enter 10-digit mobile number"
+                    required
+                  />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="login-password" data-i18n="passwordLabel">Password</label>
+                  <input
+                    id="login-password"
+                    type="password"
+                    class="form-control"
+                    data-i18n-placeholder="passwordPlaceholder"
+                    placeholder="Enter password (min 6 characters)"
+                    required
+                  />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary" style="width:100%;" data-i18n="btnLogin">
+                Sign In Securely
+              </button>
+            </form>
+          </div>
+
+          <!-- First-Time Registration -->
+          <div id="panel-register" class="hidden">
+            <form id="register-form">
+              <div class="form-group">
+                <label class="form-label" for="reg-mobile" data-i18n="mobileLabel">Mobile Number</label>
+                <div style="display:flex; gap:0.5rem;">
+                  <input
+                    id="reg-mobile"
+                    type="tel"
+                    class="form-control"
+                    data-i18n-placeholder="mobilePlaceholder"
+                    placeholder="Enter 10-digit mobile number"
+                    required
+                  />
+                  <button type="button" id="btn-reg-send-otp" class="btn btn-primary" style="white-space:nowrap;" data-i18n="btnSendOtp">
+                    Send OTP
+                  </button>
+                </div>
+              </div>
+
+              <div id="reg-otp-banner" class="alert-box alert-info hidden" aria-live="polite"></div>
+
+              <div id="reg-otp-group" class="form-group hidden">
+                <label class="form-label" for="reg-otp-input" data-i18n="otpLabel">6-Digit Mobile OTP</label>
+                <div style="display:flex; gap:0.5rem;">
+                  <input
+                    id="reg-otp-input"
+                    type="text"
+                    maxlength="6"
+                    class="form-control"
+                    data-i18n-placeholder="otpPlaceholder"
+                    placeholder="Enter 6-digit OTP"
+                  />
+                  <button type="button" id="btn-reg-verify-otp" class="btn btn-primary" style="white-space:nowrap;" data-i18n="btnVerifyOtp">
+                    Verify OTP
+                  </button>
+                </div>
+              </div>
+
+              <div id="reg-details-group" class="hidden">
+                <div class="grid-2" style="gap:0.75rem;">
+                  <div class="form-group">
+                    <label class="form-label" for="reg-org-name" data-i18n="orgNameLabel">Name / Organization</label>
+                    <input
+                      id="reg-org-name"
+                      type="text"
+                      class="form-control"
+                      data-i18n-placeholder="orgNamePlaceholder"
+                      placeholder="e.g., Rapid Relief Foundation / Volunteer Name"
+                      required
+                    />
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label" for="reg-role" data-i18n="roleLabel">Responder Role</label>
+                    <select id="reg-role" class="form-select">
+                      <option value="NGO" data-i18n="roleNGO">Verified NGO</option>
+                      <option value="Volunteer" data-i18n="roleVolunteer">Volunteer</option>
+                      <option value="Field Coordinator" data-i18n="roleCoordinator">Field Coordinator</option>
+                      <option value="Authority" data-i18n="roleAuthority">Disaster Authority</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="grid-2" style="gap:0.75rem;">
+                  <div class="form-group">
+                    <label class="form-label" for="reg-password" data-i18n="passwordLabel">Password</label>
+                    <input
+                      id="reg-password"
+                      type="password"
+                      class="form-control"
+                      data-i18n-placeholder="passwordPlaceholder"
+                      placeholder="Enter password (min 6 characters)"
+                      required
+                    />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="reg-confirm-password" data-i18n="confirmPasswordLabel">Confirm Password</label>
+                    <input id="reg-confirm-password" type="password" class="form-control" required />
+                  </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width:100%;" data-i18n="btnCreateAccount">
+                  Complete Registration
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Forgot Password + 3-Attempt Face Scan Lockout -->
+          <div id="panel-forgot" class="hidden">
+            <form id="forgot-form">
+              <div class="form-group">
+                <label class="form-label" for="forgot-mobile" data-i18n="mobileLabel">Mobile Number</label>
+                <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                  <input
+                    id="forgot-mobile"
+                    type="tel"
+                    class="form-control"
+                    style="flex:1; min-width:200px;"
+                    data-i18n-placeholder="mobilePlaceholder"
+                    placeholder="Enter 10-digit mobile number"
+                    required
+                  />
+                  <button type="button" id="btn-start-reset" class="btn btn-mint" data-i18n="btnStartReset">
+                    Request Password Reset OTP
+                  </button>
+                </div>
+              </div>
+
+              <div id="forgot-attempt-counter" class="alert-box alert-warning hidden"></div>
+              <div id="forgot-otp-banner" class="alert-box alert-info hidden" aria-live="polite"></div>
+
+              <div id="forgot-otp-step" class="hidden">
+                <div class="grid-2" style="gap:0.75rem;">
+                  <div class="form-group">
+                    <label class="form-label" for="forgot-otp-input" data-i18n="otpLabel">6-Digit Mobile OTP</label>
+                    <input
+                      id="forgot-otp-input"
+                      type="text"
+                      maxlength="6"
+                      class="form-control"
+                      data-i18n-placeholder="otpPlaceholder"
+                      placeholder="Enter 6-digit OTP"
+                    />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="forgot-new-password" data-i18n="passwordLabel">New Password</label>
+                    <input
+                      id="forgot-new-password"
+                      type="password"
+                      class="form-control"
+                      data-i18n-placeholder="passwordPlaceholder"
+                      placeholder="Enter password (min 6 characters)"
+                    />
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%;" data-i18n="btnCompleteReset">
+                  Reset Password Now
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Webcam Face Scan Lockout Gate (>3 Forgot Password Attempts) -->
+          <div id="face-scan-gate" class="face-scan-box mt-2 hidden" aria-live="polite">
+            <div class="alert-box alert-danger" style="width:100%; margin-bottom:0;">
+              <strong style="display:block; font-size:1.02rem;" data-i18n="faceLockoutTitle">
+                Webcam Face Scan Verification Required
+              </strong>
+              <span style="font-size:0.88rem;" data-i18n="faceLockoutDesc">
+                More than 3 forgot-password attempts detected for this mobile number. Complete Webcam Face Scan verification before resetting your password or logging in.
+              </span>
+            </div>
+
+            <div class="webcam-stage">
+              <video id="face-video" autoplay muted playsinline></video>
+              <div class="face-oval-guide">
+                <div id="face-oval-ring" class="face-oval-ring"></div>
+              </div>
+            </div>
+            <canvas id="face-canvas" class="hidden"></canvas>
+
+            <div id="face-scan-status" style="font-size:0.9rem; font-weight:700;"></div>
+
+            <div style="display:flex; gap:0.65rem; flex-wrap:wrap; justify-content:center;">
+              <button type="button" id="btn-start-camera" class="btn btn-primary" data-i18n="btnStartCamera">
+                Start Webcam Face Scan
+              </button>
+              <button type="button" id="btn-verify-face" class="btn btn-success" disabled data-i18n="btnVerifyFace">
+                Capture &amp; Verify Face
+              </button>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <div id="app-footer"></div>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/sos.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/donate.js"></script>
+  <script src="js/face-scan.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>
