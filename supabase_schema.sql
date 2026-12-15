@@ -18,6 +18,10 @@ CREATE TABLE IF NOT EXISTS public.sos_requests (
   status TEXT NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending', 'In Progress', 'Rescued'))
 );
 
+-- Upgrade installations created before SOS messages were added.
+ALTER TABLE public.sos_requests
+  ADD COLUMN IF NOT EXISTS message TEXT DEFAULT '';
+
 -- 2. Donations & Relief Pledges Table
 CREATE TABLE IF NOT EXISTS public.donations (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -68,5 +72,28 @@ DROP POLICY IF EXISTS "Public update users_auth" ON public.users_auth;
 CREATE POLICY "Public update users_auth" ON public.users_auth FOR UPDATE USING (true);
 
 -- Enable Supabase Realtime for Cross-Browser Live Sync
-ALTER PUBLICATION supabase_realtime ADD TABLE public.sos_requests;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.donations;
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime') THEN
+    IF NOT EXISTS (
+      SELECT 1
+      FROM pg_publication_tables
+      WHERE pubname = 'supabase_realtime'
+        AND schemaname = 'public'
+        AND tablename = 'sos_requests'
+    ) THEN
+      ALTER PUBLICATION supabase_realtime ADD TABLE public.sos_requests;
+    END IF;
+
+    IF NOT EXISTS (
+      SELECT 1
+      FROM pg_publication_tables
+      WHERE pubname = 'supabase_realtime'
+        AND schemaname = 'public'
+        AND tablename = 'donations'
+    ) THEN
+      ALTER PUBLICATION supabase_realtime ADD TABLE public.donations;
+    END IF;
+  END IF;
+END;
+$$;
