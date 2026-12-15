@@ -69,11 +69,11 @@
               <div class="grid-2" style="gap:0.65rem;">
                 <div class="form-group" style="margin-bottom:0;">
                   <label class="form-label" for="sos-lat" data-i18n="latitudeLabel">Latitude</label>
-                  <input id="sos-lat" type="number" step="any" class="form-control" required />
+                  <input id="sos-lat" type="number" min="-90" max="90" step="any" class="form-control" required />
                 </div>
                 <div class="form-group" style="margin-bottom:0;">
                   <label class="form-label" for="sos-lng" data-i18n="longitudeLabel">Longitude</label>
-                  <input id="sos-lng" type="number" step="any" class="form-control" required />
+                  <input id="sos-lng" type="number" min="-180" max="180" step="any" class="form-control" required />
                 </div>
               </div>
             </div>
@@ -143,10 +143,16 @@
           <!-- Immediate Confirmation -->
           <div id="sos-confirmation" class="hidden" aria-live="assertive">
             <div class="alert-box alert-success">
-              <h3 style="margin:0 0 0.4rem;" data-i18n="sosSentTitle">SOS Signal Broadcasted Successfully!</h3>
-              <p style="margin:0 0 0.75rem;" data-i18n="sosSentBody">
+              <h3 id="sos-sent-title" style="margin:0 0 0.4rem;" data-i18n="sosSentTitle">SOS Signal Broadcasted Successfully!</h3>
+              <p id="sos-sent-body" style="margin:0 0 0.75rem;" data-i18n="sosSentBody">
                 Rescue teams have received your location. Stay on higher ground and keep your phone reachable.
               </p>
+              <div id="sos-local-only-notice" class="hidden">
+                <h3 style="margin:0 0 0.4rem;" data-i18n="sosSavedLocallyTitle">SOS saved on this device only</h3>
+                <p style="margin:0 0 0.75rem;" data-i18n="sosSavedLocallyBody">
+                  This request was not sent to rescue teams. Check your connection and call 112 now for immediate help.
+                </p>
+              </div>
               <div style="font-size:0.9rem; margin-bottom:0.55rem;">
                 <strong data-i18n="sosRequestIdLabel">SOS Reference ID</strong>:
                 <code id="confirmed-sos-id" style="font-weight:800; color:var(--brand-green-dark);"></code>

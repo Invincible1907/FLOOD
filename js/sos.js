@@ -145,8 +145,15 @@
     const needs = getSelectedNeeds();
     const message = document.getElementById('sos-message').value;
 
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-      showToast('Please provide valid Latitude and Longitude coordinates.', 'error');
+    if (
+      !Number.isFinite(lat) ||
+      lat < -90 ||
+      lat > 90 ||
+      !Number.isFinite(lng) ||
+      lng < -180 ||
+      lng > 180
+    ) {
+      showToast('Enter a valid location: latitude must be between -90 and 90, longitude between -180 and 180.', 'error');
       return;
     }
 
@@ -167,6 +174,19 @@
       const formEl = document.getElementById('sos-form');
       const idEl = document.getElementById('confirmed-sos-id');
       const metaEl = document.getElementById('confirmed-sos-meta');
+      const deliveryNotice = document.getElementById('sos-local-only-notice');
+      const sentTitle = document.getElementById('sos-sent-title');
+      const sentBody = document.getElementById('sos-sent-body');
+      const alertBox = confirmBox && confirmBox.querySelector('.alert-box');
+      const sentToResponders = Boolean(window.FloodStore.getClient());
+
+      if (deliveryNotice) deliveryNotice.classList.toggle('hidden', sentToResponders);
+      if (sentTitle) sentTitle.classList.toggle('hidden', !sentToResponders);
+      if (sentBody) sentBody.classList.toggle('hidden', !sentToResponders);
+      if (alertBox) {
+        alertBox.classList.toggle('alert-success', sentToResponders);
+        alertBox.classList.toggle('alert-warning', !sentToResponders);
+      }
 
       if (idEl) idEl.textContent = created.id;
       if (metaEl) {
@@ -184,7 +204,11 @@
       if (formEl) formEl.classList.add('hidden');
       if (confirmBox) confirmBox.classList.remove('hidden');
       renderHelplines('confirm-helplines-grid');
-      showToast(t('sosSentTitle'), 'success', 5500);
+      showToast(
+        sentToResponders ? t('sosSentTitle') : t('sosSavedLocallyTitle'),
+        sentToResponders ? 'success' : 'warning',
+        5500
+      );
       window.dispatchEvent(new CustomEvent('floodrelief-sos-created', { detail: created }));
     } catch (err) {
       showToast(err.message || 'Failed to send SOS. Please call 112 immediately.', 'error', 6000);

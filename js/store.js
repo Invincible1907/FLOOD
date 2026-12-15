@@ -40,22 +40,26 @@
     });
   }
 
-  function readSessionList(key) {
+  function readFallbackList(key) {
     try {
-      const raw = global.sessionStorage ? global.sessionStorage.getItem(key) : null;
-      return raw ? JSON.parse(raw) : [];
+      const storage = key === MEM_KEYS.USERS ? global.sessionStorage : global.localStorage;
+      const raw =
+        (storage && storage.getItem(key)) ||
+        (key !== MEM_KEYS.USERS && global.sessionStorage && global.sessionStorage.getItem(key));
+      const list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
     } catch {
       return [];
     }
   }
 
-  function writeSessionList(key, list) {
+  function writeFallbackList(key, list) {
     try {
-      if (global.sessionStorage) {
-        global.sessionStorage.setItem(key, JSON.stringify(list));
-      }
-    } catch {
-      // Ignore storage quota errors
+      const storage = key === MEM_KEYS.USERS ? global.sessionStorage : global.localStorage;
+      if (!storage) throw new Error('Browser storage is unavailable.');
+      storage.setItem(key, JSON.stringify(list));
+    } catch (error) {
+      throw new Error(`Could not save data in this browser: ${error.message}`);
     }
   }
 
@@ -106,7 +110,7 @@
       if (error) throw error;
       return data || [];
     }
-    return readSessionList(MEM_KEYS.SOS).sort(
+    return readFallbackList(MEM_KEYS.SOS).sort(
       (a, b) => new Date(b.created_at) - new Date(a.created_at)
     );
   }
@@ -140,9 +144,9 @@
       created_at: new Date().toISOString(),
       ...payload
     };
-    const list = readSessionList(MEM_KEYS.SOS);
+    const list = readFallbackList(MEM_KEYS.SOS);
     list.unshift(record);
-    writeSessionList(MEM_KEYS.SOS, list);
+    writeFallbackList(MEM_KEYS.SOS, list);
     emitRealtimeFallback('sos_requests', 'INSERT', record);
     return record;
   }
@@ -173,12 +177,12 @@
       return data;
     }
 
-    const list = readSessionList(MEM_KEYS.SOS);
+    const list = readFallbackList(MEM_KEYS.SOS);
     const idx = list.findIndex((item) => item.id === id);
     if (idx === -1) throw new Error('SOS request not found');
     const nextSeverity = status === 'Rescued' ? 'Resolved' : computeSeverity(list[idx].needs);
     list[idx] = { ...list[idx], status, severity: nextSeverity };
-    writeSessionList(MEM_KEYS.SOS, list);
+    writeFallbackList(MEM_KEYS.SOS, list);
     emitRealtimeFallback('sos_requests', 'UPDATE', list[idx]);
     return list[idx];
   }
@@ -195,7 +199,7 @@
       if (error) throw error;
       return data || [];
     }
-    return readSessionList(MEM_KEYS.DONATIONS).sort(
+    return readFallbackList(MEM_KEYS.DONATIONS).sort(
       (a, b) => new Date(b.created_at) - new Date(a.created_at)
     );
   }
@@ -227,9 +231,9 @@
       created_at: new Date().toISOString(),
       ...recordPayload
     };
-    const list = readSessionList(MEM_KEYS.DONATIONS);
+    const list = readFallbackList(MEM_KEYS.DONATIONS);
     list.unshift(record);
-    writeSessionList(MEM_KEYS.DONATIONS, list);
+    writeFallbackList(MEM_KEYS.DONATIONS, list);
     emitRealtimeFallback('donations', 'INSERT', record);
     return record;
   }
@@ -252,7 +256,7 @@
       if (error) throw error;
       return data;
     }
-    const users = readSessionList(MEM_KEYS.USERS);
+    const users = readFallbackList(MEM_KEYS.USERS);
     return users.find((u) => u.mobile_no === clean) || null;
   }
 
@@ -292,9 +296,9 @@
         created_at: new Date().toISOString(),
         ...payload
       };
-      const users = readSessionList(MEM_KEYS.USERS);
+      const users = readFallbackList(MEM_KEYS.USERS);
       users.push(userRecord);
-      writeSessionList(MEM_KEYS.USERS, users);
+      writeFallbackList(MEM_KEYS.USERS, users);
     }
 
     setSession(userRecord);
@@ -344,7 +348,7 @@
       return data;
     }
 
-    const users = readSessionList(MEM_KEYS.USERS);
+    const users = readFallbackList(MEM_KEYS.USERS);
     const idx = users.findIndex((u) => u.mobile_no === cleanMobile);
     if (idx === -1) throw new Error('User not found');
     users[idx] = {
@@ -352,7 +356,7 @@
       forgot_password_count: nextCount,
       face_verified: nextFaceVerified
     };
-    writeSessionList(MEM_KEYS.USERS, users);
+    writeFallbackList(MEM_KEYS.USERS, users);
     return users[idx];
   }
 
@@ -370,11 +374,11 @@
       return data;
     }
 
-    const users = readSessionList(MEM_KEYS.USERS);
+    const users = readFallbackList(MEM_KEYS.USERS);
     const idx = users.findIndex((u) => u.mobile_no === cleanMobile);
     if (idx === -1) throw new Error('User not found');
     users[idx] = { ...users[idx], face_verified: true };
-    writeSessionList(MEM_KEYS.USERS, users);
+    writeFallbackList(MEM_KEYS.USERS, users);
     return users[idx];
   }
 
@@ -400,11 +404,11 @@
       return data;
     }
 
-    const users = readSessionList(MEM_KEYS.USERS);
+    const users = readFallbackList(MEM_KEYS.USERS);
     const idx = users.findIndex((u) => u.mobile_no === cleanMobile);
     if (idx === -1) throw new Error('Account not found');
     users[idx] = { ...users[idx], password_hash };
-    writeSessionList(MEM_KEYS.USERS, users);
+    writeFallbackList(MEM_KEYS.USERS, users);
     return users[idx];
   }
 

@@ -25,3 +25,5 @@ A clean, modern, light-mode humanitarian **Flood Relief & Rescue Coordination We
 1. Run [`supabase_schema.sql`](./supabase_schema.sql) in your Supabase SQL Editor.
 2. Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in [`js/config.js`](./js/config.js).
 3. Serve locally (`npx --yes serve . -l 8080`) and open `http://localhost:8080`.
+
+**Emergency delivery:** Configure Supabase before relying on SOS alerts to reach responders. Without it, SOS requests and donations are saved only in the current browser and are not delivered to rescue teams or other devices. In an emergency, call `112` directly.
